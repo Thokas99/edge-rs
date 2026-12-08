@@ -7,6 +7,14 @@ says which crate version it builds against.
 
 Builds against the `edge-rs` crate at 0.5.0.
 
+**Features**
+
+- `edger(adata, design)`: edgeR quasi-likelihood DE on pseudobulk `AnnData`,
+  behind the `anndata` extra. Takes a Formulaic formula over `obs` or a design
+  matrix. Delegates to `run_edger_ql` (filtering, TMM, QL fitting, F-test,
+  Benjamini-Hochberg FDR). Returns a polars frame:
+  `feature_id`, `log_fc` (log2), `log_cpm`, `f_stat`, `p_value`, `fdr`.
+
 **Fixes**
 
 - `nebula()` handles count matrices with more than 2^32 stored values instead
