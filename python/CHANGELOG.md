@@ -3,7 +3,6 @@
 Versions here track the Python package, not the `edge-rs` crate. Each release
 says which crate version it builds against.
 
-Builds against the `edge-rs` crate at 0.5.0.
 
 ## 0.2.2
 
