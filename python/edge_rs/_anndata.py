@@ -519,7 +519,8 @@ def _counts_pseudobulk(
             "scipy sparse matrix or a NumPy array."
         )
     # Convert to dense; pseudobulk is small enough
-    mat = x.toarray() if sparse.issparse(x) else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]  # ty: ignore
+    is_sparse = isinstance(x, sparse.spmatrix | sparse.sparray)
+    mat = x.toarray() if is_sparse else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]  # ty: ignore[missing-union-attribute]
     if mat.ndim != 2:
         raise ValueError("Counts must be 2-D")
     # Transpose: pseudobulk is (samples, genes) -> edge-rs wants (genes, samples)
