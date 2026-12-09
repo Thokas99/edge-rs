@@ -26,7 +26,6 @@ classifiers = [
 anndata = [
     "anndata>=0.10",
     "formulaic>=1.2.2",
-    "pyarrow>=14",
 ]
 
 [project.urls]

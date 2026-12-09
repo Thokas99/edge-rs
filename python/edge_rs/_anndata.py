@@ -519,8 +519,7 @@ def _counts_pseudobulk(
             "scipy sparse matrix or a NumPy array."
         )
     # Convert to dense; pseudobulk is small enough
-    is_sparse = isinstance(x, sparse.spmatrix | sparse.sparray)
-    mat = x.toarray() if is_sparse else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]  # ty: ignore[missing-union-attribute]
+    mat = sparse.csr_matrix(x).toarray()
     if mat.ndim != 2:
         raise ValueError("Counts must be 2-D")
     # Transpose: pseudobulk is (samples, genes) -> edge-rs wants (genes, samples)
@@ -581,7 +580,7 @@ def edger(
     design_matrix = pl.DataFrame(mm, schema=names, orient="row")
 
     # Call existing edge-rs pipeline
-    return run_edger_ql(
+    res = run_edger_ql(
         counts=counts,
         design=design_matrix,
         feature_ids=feature_ids,
@@ -591,4 +590,6 @@ def edger(
         filter=filter,
         robust=robust,
         legacy=legacy,
-    ).to_pandas()
+    )
+    # Convert polars to pandas without pyarrow
+    return pd.DataFrame(res.to_dicts())
