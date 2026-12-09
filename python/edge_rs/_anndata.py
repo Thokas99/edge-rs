@@ -519,7 +519,7 @@ def _counts_pseudobulk(
             "scipy sparse matrix or a NumPy array."
         )
     # Convert to dense; pseudobulk is small enough
-    mat = x.toarray() if sparse.issparse(x) else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]
+    mat = x.toarray() if sparse.issparse(x) else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]  # ty: ignore
     if mat.ndim != 2:
         raise ValueError("Counts must be 2-D")
     # Transpose: pseudobulk is (samples, genes) -> edge-rs wants (genes, samples)
@@ -563,7 +563,7 @@ def edger(
     # Design matrix
     if isinstance(design, str):
         formula = _formula(design)
-        mm, names = _model_matrix(adata.obs, formula)
+        mm, names = _model_matrix(pd.DataFrame(adata.obs), formula)
     elif isinstance(design, pd.DataFrame):
         mm = design.reindex(adata.obs_names).to_numpy(dtype=np.float64)
         names = list(design.columns)
@@ -577,12 +577,12 @@ def edger(
             f"Counts has {counts.shape[1]} samples but design has {mm.shape[0]} rows. "
             "Pseudobulk rows must match design rows (one per sample)."
         )
-    design = pl.DataFrame(mm, schema=names, orient="row")
+    design_matrix = pl.DataFrame(mm, schema=names, orient="row")
 
     # Call existing edge-rs pipeline
     return run_edger_ql(
         counts=counts,
-        design=design,
+        design=design_matrix,
         feature_ids=feature_ids,
         coef=coef,
         contrast=contrast,
