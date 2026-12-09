@@ -3,6 +3,18 @@
 Versions here track the Python package, not the `edge-rs` crate. Each release
 says which crate version it builds against.
 
+Builds against the `edge-rs` crate at 0.5.0.
+
+## 0.2.2
+
+Builds against the `edge-rs` crate at 0.5.0.
+
+**Changes**
+
+- `edger(adata, design)` now returns a pandas DataFrame instead of a polars
+  DataFrame, consistent with `NebulaFit.test()`. The underlying Polars API
+  in `run_edger_ql` is unchanged.
+
 ## 0.2.1
 
 Builds against the `edge-rs` crate at 0.5.0.

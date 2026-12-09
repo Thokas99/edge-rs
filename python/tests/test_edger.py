@@ -45,7 +45,7 @@ def _edger(
         layer=layer,
         coef=coef,
         contrast=contrast,
-    ).to_pandas()
+    )
 
 
 def test_edger_formula_coef(pb):
@@ -62,7 +62,6 @@ def test_edger_coef_by_position(pb):
     """Test coefficient by 0-based position."""
     res = _edger(pb, coef=1)
     assert len(res) <= pb.n_vars
-
 
 
 def test_edger_dense_layer(pb):
@@ -92,7 +91,7 @@ def test_edger_design_dataframe(pb):
     """Test precomputed design as DataFrame."""
     design_df = pb.obs[["grpB", "batb2"]].copy()
     design_df.insert(0, "intercept", 1.0)
-    res = edge_rs.edger(pb, design_df, layer="sum", coef="grpB").to_pandas()
+    res = edge_rs.edger(pb, design_df, layer="sum", coef="grpB")
     assert len(res) <= pb.n_vars
 
 
@@ -100,9 +99,7 @@ def test_edger_design_array(pb):
     """Test precomputed design as array."""
     design_df = pb.obs[["grpB", "batb2"]].copy()
     design_df.insert(0, "intercept", 1.0)
-    res = edge_rs.edger(
-        pb, design_df.to_numpy(dtype=np.float64), layer="sum", coef=1
-    ).to_pandas()
+    res = edge_rs.edger(pb, design_df.to_numpy(dtype=np.float64), layer="sum", coef=1)
     assert len(res) <= pb.n_vars
 
 

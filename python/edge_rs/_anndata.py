@@ -485,6 +485,8 @@ def nebula(
             {c: res[c] for c in GENE_COLUMNS if res[c] is not None}, index=index
         ),
     )
+
+
 ###############
 # edgeR QL on pseudobulk AnnData #
 ###############
@@ -517,7 +519,7 @@ def _counts_pseudobulk(
             "scipy sparse matrix or a NumPy array."
         )
     # Convert to dense; pseudobulk is small enough
-    mat = x.toarray() if sparse.issparse(x) else np.asarray(x, dtype=np.float64)
+    mat = x.toarray() if sparse.issparse(x) else np.asarray(x, dtype=np.float64)  # type: ignore[union-attr]
     if mat.ndim != 2:
         raise ValueError("Counts must be 2-D")
     # Transpose: pseudobulk is (samples, genes) -> edge-rs wants (genes, samples)
@@ -536,7 +538,7 @@ def edger(
     filter: bool = True,
     robust: bool = False,
     legacy: bool = False,
-) -> pl.DataFrame:
+) -> pd.DataFrame:
     """edgeR quasi-likelihood DE on pseudobulk AnnData.
 
     Args:
@@ -552,7 +554,7 @@ def edger(
         legacy: edgeR pre-4.0 pipeline.
 
     Returns:
-        polars DataFrame: feature_id, log_fc (log2), log_cpm, f_stat, p_value, fdr.
+        pandas DataFrame: feature_id, log_fc (log2), log_cpm, f_stat, p_value, fdr.
     """
     # Get counts and gene names (transposed to gene-major)
     counts, var_names = _counts_pseudobulk(adata, layer)
@@ -575,8 +577,6 @@ def edger(
             f"Counts has {counts.shape[1]} samples but design has {mm.shape[0]} rows. "
             "Pseudobulk rows must match design rows (one per sample)."
         )
-
-    import polars as pl
     design = pl.DataFrame(mm, schema=names, orient="row")
 
     # Call existing edge-rs pipeline
@@ -590,4 +590,4 @@ def edger(
         filter=filter,
         robust=robust,
         legacy=legacy,
-    )
+    ).to_pandas()
