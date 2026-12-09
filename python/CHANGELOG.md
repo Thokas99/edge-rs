@@ -71,3 +71,4 @@ Builds against the `edge-rs` crate at 0.4.0. Parity is tested against edgeR
   polars frames. Pseudobulk from bixverse goes in as `pb.counts.T`.
 - Docs site with two vignettes: bulk DGE on GSE60450, and pseudobulk DGE on the
   Kang PBMCs with bixverse.
+# CI trigger
