@@ -639,8 +639,9 @@ def _population_counts(
             raise ValueError(f"No obs column {key!r}. Columns are {list(obs)}.")
         if obs[key].isna().any():
             raise ValueError(f"obs[{key!r}] has missing values.")
-    samples = pd.Categorical(obs[sample_key])
-    pops = pd.Categorical(obs[groupby])
+    # A subset keeps its empty levels; drop them from copies, not from `adata`.
+    samples = pd.Categorical(obs[sample_key]).remove_unused_categories()
+    pops = pd.Categorical(obs[groupby]).remove_unused_categories()
     table = np.zeros((len(samples.categories), len(pops.categories)))
     np.add.at(table, (samples.codes, pops.codes), 1.0)
     first = np.unique(samples.codes, return_index=True)[1]
@@ -684,7 +685,8 @@ def edger_binomial(
         design: Formulaic formula over the sample table, a frame indexed by
             sample, or a `(n_samples, n_coef)` array. With cells, the columns
             the formula uses must be constant within a sample. A frame or an
-            array follows the sorted sample names.
+            array follows the sorted sample names, or the category order if
+            `sample_key` is categorical.
         sample_key: `obs` column with the sample of each cell.
         groupby: `obs` column with the population of each cell.
         layer: Count layer of the counts input. `None` reads `X`. Not allowed
@@ -721,12 +723,12 @@ def edger_binomial(
             raise ValueError("`layer` applies to sample counts, not to cells.")
         table, samples, names = _population_counts(adata, sample_key, groupby)
         used = (
-            set(_formula(design).required_variables)
+            {str(v) for v in _formula(design).required_variables}
             if isinstance(design, str)
             else set()
         )
         if denominator is not None:
-            used |= {denominator}
+            used.add(denominator)
         per_sample = pd.DataFrame(adata.obs).groupby(sample_key, observed=True)
         varying = [
             c

@@ -163,6 +163,31 @@ def test_cell_level_matches_preaggregated(pre, table, denominator):
         np.testing.assert_allclose(got[col], want[col], rtol=1e-12)
 
 
+def test_unused_sample_level_is_dropped(pre, table):
+    counts, obs = table
+    cells = _cells(counts, obs, np.random.default_rng(0))
+    cells.obs["sample"] = pd.Categorical(
+        cells.obs["sample"], categories=[*SAMPLES, "ghost"]
+    )
+    want = edge_rs.edger_binomial(pre, "~ grp + batch", coef=1)
+    got = edge_rs.edger_binomial(
+        cells, "~ grp + batch", sample_key="sample", groupby="type", coef=1
+    )
+    np.testing.assert_allclose(got["p_value"], want["p_value"], rtol=1e-12)
+    assert "ghost" in cells.obs["sample"].cat.categories  # input left untouched
+
+
+def test_unused_population_level_is_dropped(pre, table):
+    counts, obs = table
+    cells = _cells(counts, obs, np.random.default_rng(0))
+    cells.obs["type"] = cells.obs["type"].cat.add_categories("ghost")
+    got = edge_rs.edger_binomial(
+        cells, "~ grp + batch", sample_key="sample", groupby="type", coef=1
+    )
+    assert list(got["feature_id"]) == POPS
+    assert "ghost" in cells.obs["type"].cat.categories  # input left untouched
+
+
 def test_design_frame_is_aligned_on_sample_names(pre, table):
     counts, obs = table
     design = pd.get_dummies(obs[["grp", "batch"]], drop_first=True, dtype=float)
