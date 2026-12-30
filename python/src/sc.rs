@@ -11,6 +11,7 @@
 //! With a device, each block's stage two runs on it through
 //! `nebula_sparse_gpu`; the transpose and the shrinkage stay here.
 
+use edge_rs::core::normalisation::{self, NormMethod};
 use edge_rs::prelude::*;
 use edge_rs::sc::nebula::{NebulaFit, NebulaMethod, NebulaParams, nebula_sparse};
 use edge_rs::sc::shrink::{sc_residual_df, shrink_sc_dispersion};
@@ -63,8 +64,12 @@ struct Sweep<'a> {
     design: &'a [f64],
     /// Number of design columns.
     n_coef: usize,
-    /// Scaling per cell in `cells` order, or `None` for the library sizes.
+    /// Scaling per cell in `cells` order, or `None` for the library sizes times
+    /// the subject's `norm` factor.
     offset: Option<&'a [f64]>,
+    /// Between-subject normalisation of the default offset. Unused with an
+    /// `offset`.
+    norm: NormMethod,
     /// Upstream NEBULA knobs.
     nebula: NebulaParams,
     /// Shrink the cell-level overdispersions once the sweep is done.
@@ -256,6 +261,47 @@ fn gene_block<T: EdgeFloat, I: Copy + TryInto<usize>>(
 // Driver //
 ////////////
 
+/// Normalisation factor of each subject's pseudobulk.
+///
+/// The pseudobulk is the raw counts of `cells` summed per subject over every
+/// gene of the matrix, dense and gene-major. The library sizes are its column
+/// sums. One pass over the CSR rows, which are not copied.
+///
+/// ### Params
+///
+/// * `x` - The counts, cell-major
+/// * `cells` - Rows to sum
+/// * `subject_run` - Subject code of each entry of `cells`
+/// * `method` - Normalisation method
+///
+/// ### Returns
+///
+/// One factor per subject code, or [`EdgeErrors`] on a column out of range or a
+/// pseudobulk the method rejects.
+fn subject_factors<T: EdgeFloat, I: Copy + TryInto<usize>>(
+    x: &CellMajor<'_, T, I>,
+    cells: &[usize],
+    subject_run: &[usize],
+    method: NormMethod,
+) -> Result<Vec<f64>, EdgeErrors> {
+    let n_subjects = subject_run.iter().max().map_or(0, |&k| k + 1);
+    let mut bulk = vec![0.0f64; x.n_vars * n_subjects];
+    for (&cell, &subject) in cells.iter().zip(subject_run) {
+        let (start, end) = (x.indptr[cell], x.indptr[cell + 1]);
+        for (&g, &v) in x.indices[start..end].iter().zip(&x.data[start..end]) {
+            let gene = to_index(g)?;
+            if gene >= x.n_vars {
+                return Err(EdgeErrors::InvalidArgument(format!(
+                    "The sparse matrix has column {gene} past its {} genes.",
+                    x.n_vars
+                )));
+            }
+            bulk[gene * n_subjects + subject] += v.to_f64().unwrap_or(f64::NAN);
+        }
+    }
+    normalisation::calc_norm_factors(&bulk, x.n_vars, n_subjects, None, method, None, None)
+}
+
 /// Fits NEBULA block by block, then tests and shrinks over every kept gene.
 ///
 /// ### Params
@@ -305,16 +351,25 @@ fn sweep<T: EdgeFloat, I: Copy + TryInto<usize>>(
 
     let offsets: Vec<f64> = match s.offset {
         Some(o) => o.to_vec(),
-        None => s
-            .cells
-            .iter()
-            .map(|&c| {
-                x.data[x.indptr[c]..x.indptr[c + 1]]
-                    .iter()
-                    .map(|v| v.to_f64().unwrap_or(f64::NAN))
-                    .sum()
-            })
-            .collect(),
+        None => {
+            let mut sizes: Vec<f64> = s
+                .cells
+                .iter()
+                .map(|&c| {
+                    x.data[x.indptr[c]..x.indptr[c + 1]]
+                        .iter()
+                        .map(|v| v.to_f64().unwrap_or(f64::NAN))
+                        .sum()
+                })
+                .collect();
+            if s.norm != NormMethod::None {
+                let factors = subject_factors(x, s.cells, s.subject_run, s.norm)?;
+                for (size, &subject) in sizes.iter_mut().zip(s.subject_run) {
+                    *size *= factors[subject];
+                }
+            }
+            sizes
+        }
     };
 
     let mut out = SweepOut {
@@ -502,6 +557,9 @@ fn index_vec(a: &PyReadonlyArray1<'_, u32>) -> PyResult<Vec<usize>> {
 /// * `design` - `(len(cells), n_coef)` `float64` design in `cells` order
 /// * `offset` - Positive scaling per entry of `cells`; `None` uses library
 ///   sizes over every gene
+/// * `norm` - `"none"`, or a normalisation method such as `"tmm"` or
+///   `"tmmwsp"`: each default offset is then multiplied by its subject's factor,
+///   from the pseudobulk of `cells` over every gene. Ignored with an `offset`
 /// * `method` - `"ln"` or `"hl"`
 /// * `cpc` - Drop a gene whose mean count per cell is at most this
 /// * `mincp` - Drop a gene expressed in fewer cells than this
@@ -519,7 +577,7 @@ fn index_vec(a: &PyReadonlyArray1<'_, u32>) -> PyResult<Vec<usize>> {
 #[pyfunction]
 #[pyo3(signature = (
     data, indices, indptr, n_vars, cells, subject_run, genes, design,
-    offset = None, method = "ln", cpc = 0.005,
+    offset = None, norm = "none", method = "ln", cpc = 0.005,
     mincp = 5, min_subjects = 0, shrink_dispersion = true, gene_block_size = 1000,
     device = "cpu"
 ))]
@@ -536,6 +594,7 @@ pub fn nebula_cell_major<'py>(
     genes: PyReadonlyArray1<'py, u32>,
     design: PyReadonlyArray2<'py, f64>,
     offset: Option<PyReadonlyArray1<'py, f64>>,
+    norm: &str,
     method: &str,
     cpc: f64,
     mincp: usize,
@@ -567,6 +626,7 @@ pub fn nebula_cell_major<'py>(
             )));
         }
     };
+    let norm = NormMethod::try_from(norm).map_err(EdgeErr::from)?;
     let cells = index_vec(&cells)?;
     let subject_run = index_vec(&subject_run)?;
     let genes = index_vec(&genes)?;
@@ -585,6 +645,7 @@ pub fn nebula_cell_major<'py>(
         design,
         n_coef,
         offset,
+        norm,
         nebula: NebulaParams {
             method,
             cpc,
