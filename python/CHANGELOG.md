@@ -3,6 +3,14 @@
 Versions here track the Python package, not the `edge-rs` crate. Each release
 says which crate version it builds against.
 
+## [Unreleased]
+
+### Added
+
+- `nebula` takes `norm="tmm"` or `norm="tmmwsp"`, which multiplies each cell's
+  library size by its subject's normalisation factor, computed on the
+  pseudobulk of the fitted cells. This corrects composition bias between
+  subjects. The default `norm="none"` leaves results unchanged.
 
 ## 0.4.1
 
