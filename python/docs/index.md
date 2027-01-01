@@ -83,6 +83,16 @@ integers. Cells need not be sorted by donor. Offsets default to the library
 sizes. Only want the B cells? `mask_obs=adata.obs["cell_type"] == "B"` fits
 those without subsetting the `AnnData`.
 
+Library size alone misleads when many genes change between donors: strong
+up-regulation in one group makes the unchanged genes look down. `norm="tmm"`
+(or `"tmmwsp"`) corrects for that. It computes normalisation factors on the
+counts summed per donor and scales each cell's library size by its donor's
+factor. Off by default, and it can't be combined with `offset`:
+
+```python
+fit = edge_rs.nebula(adata, "donor", "~ condition", genes=hvgs, norm="tmm")
+```
+
 The design is a [Formulaic](https://matthewwardrop.github.io/formulaic) formula
 over `obs`, so interactions, transforms and other contrast codings all work.
 Formulaic names the columns its own way: `condition[T.treated]`, not R's

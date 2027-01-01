@@ -3,14 +3,16 @@
 Versions here track the Python package, not the `edge-rs` crate. Each release
 says which crate version it builds against.
 
-## [Unreleased]
+## 0.5.0
 
-### Added
+Builds against the `edge-rs` crate at 0.6.1, which tracks edgeR 5.0.1 and
+limma 4.0.1.
 
-- `nebula` takes `norm="tmm"` or `norm="tmmwsp"`, which multiplies each cell's
-  library size by its subject's normalisation factor, computed on the
-  pseudobulk of the fitted cells. This corrects composition bias between
-  subjects. The default `norm="none"` leaves results unchanged.
+**Features**
+
+- `nebula` takes `norm="tmm"` or `norm="tmmwsp"`, which scales each cell's
+  library size by its subject's pseudobulk normalisation factor. The default
+  `norm="none"` leaves results unchanged.
 
 ## 0.4.1
 
