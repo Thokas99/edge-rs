@@ -78,6 +78,20 @@ pub fn detect_simd_level() -> SimdLevel {
     })
 }
 
+/// Clears the upper halves of the vector registers, a no-op without AVX.
+///
+/// A thread can arrive with them dirty. The SSE code of a baseline build then
+/// pays a transition penalty around every AVX `exp` or `ln` in libm, which made
+/// repeated NEBULA fits up to ten times slower. Results do not change.
+#[inline]
+pub(crate) fn clear_upper_simd() {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx") {
+        // SAFETY: AVX was just detected.
+        unsafe { std::arch::x86_64::_mm256_zeroupper() };
+    }
+}
+
 /// SIMD-accelerated primitives over slices of a float type.
 ///
 /// Implemented once per concrete float type; algorithm code never dispatches on

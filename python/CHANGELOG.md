@@ -14,6 +14,11 @@ limma 4.0.1.
   library size by its subject's pseudobulk normalisation factor. The default
   `norm="none"` leaves results unchanged.
 
+**Fixes**
+
+- Repeated `nebula` calls in one process no longer slow down on x86-64 CPUs
+  with AVX-512. Results are unchanged.
+
 ## 0.4.1
 
 Builds against the `edge-rs` crate at 0.6.1, which tracks edgeR 5.0.1 and
