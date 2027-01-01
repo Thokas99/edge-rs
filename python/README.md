@@ -101,6 +101,22 @@ factor. Off by default, and it can't be combined with `offset`:
 fit = edge_rs.nebula(adata, "donor", "~ condition", genes=hvgs, norm="tmm")
 ```
 
+One factor per donor can't correct a contrast within a donor, such as control
+and stimulated cells of each. For that, make each donor and condition pair a
+subject and put the donor in the design:
+
+```python
+adata.obs["donor_condition"] = (
+    adata.obs["donor"].astype(str) + "_" + adata.obs["condition"].astype(str)
+)
+fit = edge_rs.nebula(
+    adata, "donor_condition", "~ donor + condition", genes=hvgs, norm="tmm"
+)
+```
+
+With fewer than about 20 donors, NEBULA's p-values for differences between
+donors come out too small. Prefer `edger` on the pseudobulk there.
+
 The design is a [Formulaic](https://matthewwardrop.github.io/formulaic) formula
 over `obs`, so interactions, transforms and other contrast codings all work.
 Formulaic names the columns its own way: `condition[T.treated]`, not R's

@@ -85,6 +85,10 @@ class NebulaFit:
     ) -> pd.DataFrame:
         """Wald test of one coefficient or contrast per gene.
 
+        The test is asymptotic in the number of subjects. With fewer than about
+        20, p-values for differences between subjects come out too small; prefer
+        `edger` on the pseudobulk there.
+
         Args:
             coef: A 0-based design column or its name, e.g.
                 ``"condition[T.treated]"``. `None` with no `contrast` takes the
@@ -354,7 +358,11 @@ def nebula(
             ``"tmm"`` or ``"tmmwsp"`` computes `calc_norm_factors` on the
             pseudobulk (counts summed per subject over the fitted cells and
             every gene of the layer) and multiplies each cell's library size by
-            its subject's factor. Excludes `offset`.
+            its subject's factor. Excludes `offset`. One factor per subject
+            cannot correct a contrast within a subject, such as control and
+            stimulated cells of each donor. For that, make each donor and
+            condition pair a subject and put the donor in the design, as in
+            the last example.
         method: ``"ln"`` for NEBULA-LN, ``"hl"`` for NEBULA-HL. LN falls back
             to HL below 30 cells per subject, as in R.
         cpc: Drop a gene whose mean count per cell is at most this.
@@ -389,6 +397,9 @@ def nebula(
         >>> fit = edge_rs.nebula(adata, "donor", "~ condition + age", genes=hvgs)
         >>> fit.test(coef="condition[T.treated]").sort_values("p_value").head()
         >>> fit.test(coef="age")
+        >>> fit = edge_rs.nebula(
+        ...     adata, "donor_condition", "~ donor + condition", norm="tmm"
+        ... )
     """
     if device == "gpu" and not _edge_rs.gpu_available():
         raise RuntimeError(
