@@ -13,7 +13,7 @@ use faer::linalg::solvers::SelfAdjointEigen;
 use faer::{Accum, MatMut, MatRef, Par, Side};
 
 use crate::prelude::*;
-use crate::utils::simd::clear_upper_simd;
+use crate::utils::simd::{clear_upper_simd, clear_upper_simd_pool};
 
 //////////////
 // Cholesky //
@@ -237,6 +237,7 @@ pub(crate) fn self_adjoint_eigen_desc(
     let eigen = SelfAdjointEigen::new(mat, Side::Lower).map_err(|_| {
         EdgeErrors::EigenFailed(format!("symmetric eigendecomposition of order {n}"))
     })?;
+    clear_upper_simd_pool();
 
     let s = eigen.S();
     let u = eigen.U();

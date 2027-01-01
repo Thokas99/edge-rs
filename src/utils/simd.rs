@@ -93,6 +93,24 @@ pub(crate) fn clear_upper_simd() {
     }
 }
 
+/// [`clear_upper_simd`] on the calling thread and on every rayon worker.
+///
+/// faer's x86 kernels return without `vzeroupper`, and its factorisations run
+/// them on the global pool, so whatever fits next inherits dirty workers. Call
+/// it after the last faer operation of a top-level step. Inside a parallel or
+/// per-gene loop use [`clear_upper_simd`], and this once after the loop.
+///
+/// The workers are not waited for: each clears before it steals other work.
+///
+/// ### References
+///
+/// <https://github.com/sarah-quinones/gemm-x64-v2/issues/3>
+pub(crate) fn clear_upper_simd_pool() {
+    #[cfg(target_arch = "x86_64")]
+    rayon::spawn_broadcast(|_| clear_upper_simd());
+    clear_upper_simd();
+}
+
 /// SIMD-accelerated primitives over slices of a float type.
 ///
 /// Implemented once per concrete float type; algorithm code never dispatches on
