@@ -19,6 +19,8 @@ limma 4.0.1.
 - `nebula` no longer slows down on x86-64 after faer's matrix multiply leaves
   the AVX registers dirty. This hit repeated calls in one process and every fit
   with more than 8 design columns. Results are unchanged.
+- The edgeR and limma functions clear those registers after their faer calls
+  too. Results are unchanged.
 
 ## 0.4.1
 
