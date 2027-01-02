@@ -80,9 +80,10 @@ pub fn detect_simd_level() -> SimdLevel {
 
 /// Clears the upper halves of the vector registers, a no-op without AVX.
 ///
-/// A thread can arrive with them dirty. The SSE code of a baseline build then
+/// faer's GEMM (`private-gemm-x86`) returns without a `vzeroupper`, on the
+/// calling thread and on rayon workers. The SSE code of a baseline build then
 /// pays a transition penalty around every AVX `exp` or `ln` in libm, which made
-/// repeated NEBULA fits up to ten times slower. Results do not change.
+/// NEBULA fits up to ten times slower. Results do not change.
 #[inline]
 pub(crate) fn clear_upper_simd() {
     #[cfg(target_arch = "x86_64")]

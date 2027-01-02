@@ -13,6 +13,7 @@ use faer::linalg::solvers::SelfAdjointEigen;
 use faer::{Accum, MatMut, MatRef, Par, Side};
 
 use crate::prelude::*;
+use crate::utils::simd::clear_upper_simd;
 
 //////////////
 // Cholesky //
@@ -301,6 +302,7 @@ pub(crate) fn weighted_gram(x: &[f64], n_cols: usize, weight: &[f64]) -> Vec<f64
             1.0,
             Par::Seq,
         );
+        clear_upper_simd();
     }
     gram
 }

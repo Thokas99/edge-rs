@@ -16,8 +16,9 @@ limma 4.0.1.
 
 **Fixes**
 
-- Repeated `nebula` calls in one process no longer slow down on x86-64 CPUs
-  with AVX-512. Results are unchanged.
+- `nebula` no longer slows down on x86-64 after faer's matrix multiply leaves
+  the AVX registers dirty. This hit repeated calls in one process and every fit
+  with more than 8 design columns. Results are unchanged.
 
 ## 0.4.1
 
