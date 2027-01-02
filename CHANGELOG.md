@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.6.2
+
+Tracks edgeR 5.0.1 and limma 4.0.1.
 
 ### Fixes
 

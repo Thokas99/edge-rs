@@ -5,7 +5,7 @@ says which crate version it builds against.
 
 ## 0.5.0
 
-Builds against the `edge-rs` crate at 0.6.1, which tracks edgeR 5.0.1 and
+Builds against the `edge-rs` crate at 0.6.2, which tracks edgeR 5.0.1 and
 limma 4.0.1.
 
 **Features**
